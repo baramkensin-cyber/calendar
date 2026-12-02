@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SOL기술사업부 엔지니어 일정표</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--line:#e3e6ea;--text:#222;--sub:#6b7280;--accent:#2563eb}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+header{background:#1e3a8a;color:#fff;padding:14px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:700}
+header .src{font-size:12px;opacity:.8}
+.wrap{max-width:1400px;margin:0 auto;padding:16px}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.toolbar button,.toolbar select,.toolbar input{height:34px;border:1px solid var(--line);background:#fff;border-radius:6px;padding:0 10px;font:inherit;cursor:pointer}
+.toolbar input{cursor:text;min-width:180px}
+.toolbar .title{font-size:20px;font-weight:700;margin:0 8px;min-width:130px;text-align:center}
+.toolbar .tab.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.spacer{flex:1}
+.legend{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;font-size:12px;color:var(--sub)}
+.legend span{display:inline-flex;align-items:center;gap:4px}
+.legend i{width:10px;height:10px;border-radius:2px;display:inline-block}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.dow{padding:8px;text-align:center;font-weight:600;background:#f0f2f5;border-bottom:1px solid var(--line)}
+.dow.sun{color:#dc2626}.dow.sat{color:#2563eb}
+.cell{min-height:130px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:4px;overflow:hidden}
+.cell:nth-child(7n){border-right:none}
+.cell.other{background:#fafafa;color:#bbb}
+.cell.today{background:#fffbea}
+.cell .num{font-weight:600;font-size:13px;margin-bottom:3px}
+.cell.sun .num{color:#dc2626}.cell.sat .num{color:#2563eb}
+.ev{font-size:11.5px;padding:2px 5px;border-radius:4px;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#111;cursor:pointer}
+.more{font-size:11px;color:var(--accent);cursor:pointer}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:#f0f2f5;font-weight:600}
+td.date{white-space:nowrap;font-weight:600;background:#fafbfc}
+.badge{display:inline-block;padding:1px 7px;border-radius:10px;font-size:11.5px;color:#111}
+.tm{white-space:nowrap;color:var(--sub)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;z-index:10}
+.modal.show{display:flex}
+.modal .box{background:#fff;border-radius:10px;padding:18px;max-width:560px;width:92%;max-height:80vh;overflow:auto}
+.modal h3{margin:0 0 10px}
+.modal .row{padding:8px 0;border-bottom:1px solid var(--line)}
+.empty{padding:30px;text-align:center;color:var(--sub);background:#fff;border:1px solid var(--line);border-radius:8px}
+@media (max-width:760px){.cell{min-height:80px}.ev{font-size:10px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>SOL기술사업부 엔지니어 일정표</h1>
+  <span class="src">출처: 그룹웨어 일정관리 › 공유일정 › SOL기술사업부 엔지니어 일정 (일정목록) · 업데이트 2026-12-03</span>
+</header>
+<div class="wrap">
+  <div class="toolbar">
+    <button id="prev">◀</button>
+    <div class="title" id="title"></div>
+    <button id="next">▶</button>
+    <button id="today">오늘</button>
+    <span class="spacer"></span>
+    <select id="fOwner"><option value="">전체 인원</option></select>
+    <select id="fType"><option value="">전체 구분</option></select>
+    <input id="fText" placeholder="일정명 검색">
+    <button class="tab on" data-view="month">월간</button>
+    <button class="tab" data-view="list">일정목록</button>
+  </div>
+  <div class="legend" id="legend"></div>
+  <div id="view"></div>
+</div>
+<div class="modal" id="modal"><div class="box"><h3 id="mTitle"></h3><div id="mBody"></div><div style="text-align:right;margin-top:12px"><button onclick="closeModal()">닫기</button></div></div></div>
+<script>
+// 원본 데이터: 그룹웨어 일정목록 복사본 (날짜, 시간[A=종일], 일정명 번호)
+const TITLES = ["[이호진] [직출]한진 SASE 구축", "[박정민] [직출][직출] 한진 그룹 프로젝트", "[이학주] [연차]개인연차휴가", "[황현석] [직출][삼성SDS] SMG 구성 이슈 확인", "[우주혁] [상주][상주신청서] CJ그룹 정보보안 환경 개선(SASE) 프로젝트 수행", "[김준기] [상주][상주] CJ ONS 구축 프로젝트 지원을 위한 상주 신청의 건", "[김현경] [상주][상주신청서] CJ그룹 정보보안 환경 개선(SASE) 프로젝트 수행", "[강성준] [상주][상주신청서] CJ그룹 정보보안 환경 개선(SASE) 프로젝트 수행", "[곽진수] [국내출장][삼성전자정보전략] 관문IDS OS 및 Snort 3 업그레이드 작업 건", "[김준엽] [국내출장][삼성전자정보전략] 관문IDS OS 및 Snort 3 업그레이드 작업 건", "[양수진] [직출][직출]한진그룹", "[박정민] [국내출장][출장] 한진 그룹", "[김현경] [연차][연차] 개인사유로 인한 연차 신청의 건", "[홍진영] [연차]개인사정으로 인한 연차신청", "[박상준] [연차][연차] 개인사정으로 인한 연차 신청의 건", "[곽진수] [연차][연차] 개인사정으로 인한 연차 상신의 건", "[박동석] [직출][안다르]PoC 관련 미팅", "[김상문] [국내출장]삼성전자 구미 Proxy 업그레이드 작업", "[박정민] [연차][연차] 개인 사유로 인한 연차 신청의 건"];
+const RAW = "12.01,0900-2359,0;12.01,0900-2359,1;12.01,A,2;12.01,A,3;12.01,A,4;12.01,A,5;12.01,A,6;12.01,A,7;12.02,0900-2359,8;12.02,0900-2359,9;12.02,0900-1800,10;12.02,0900-2359,11;12.02,0900-1800,12;12.02,A,0;12.02,A,1;12.02,0000-1800,2;12.02,A,3;12.02,A,4;12.02,A,5;12.02,A,6;12.02,A,7;12.03,0900-1800,13;12.03,0900-2359,10;12.03,0000-1800,8;12.03,0000-1800,9;12.03,A,11;12.03,A,0;12.03,A,1;12.03,A,3;12.03,A,4;12.03,A,5;12.03,A,6;12.03,A,7;12.04,0900-1800,14;12.04,0900-1800,15;12.04,0900-1800,16;12.04,0000-1800,10;12.04,A,11;12.04,0000-1800,0;12.04,0000-1800,1;12.04,0000-1800,3;12.04,A,4;12.04,A,5;12.04,A,6;12.04,A,7;12.05,0000-1800,11;12.05,A,4;12.05,A,5;12.05,A,6;12.05,A,7;12.06,A,4;12.06,A,5;12.06,A,6;12.06,A,7;12.07,A,4;12.07,A,5;12.07,A,6;12.07,A,7;12.08,A,4;12.08,A,5;12.08,A,6;12.08,A,7;12.09,A,4;12.09,A,5;12.09,A,6;12.09,A,7;12.10,A,4;12.10,A,5;12.10,A,6;12.10,A,7;12.11,A,4;12.11,A,5;12.11,A,6;12.11,A,7;12.12,A,4;12.12,A,5;12.12,A,6;12.12,A,7;12.13,0900-2359,17;12.13,A,4;12.13,A,5;12.13,A,6;12.13,A,7;12.14,0000-1800,17;12.14,A,4;12.14,A,5;12.14,A,6;12.14,A,7;12.15,A,4;12.15,A,5;12.15,A,6;12.15,A,7;12.16,A,4;12.16,A,5;12.16,A,6;12.16,A,7;12.17,A,4;12.17,A,5;12.17,A,6;12.17,A,7;12.18,A,4;12.18,A,5;12.18,A,6;12.18,A,7;12.19,A,4;12.19,A,5;12.19,A,6;12.19,A,7;12.20,A,4;12.20,A,5;12.20,A,6;12.20,A,7;12.21,0900-1800,18;12.21,A,4;12.21,A,5;12.21,A,6;12.21,A,7;12.22,A,4;12.22,A,5;12.22,A,6;12.22,A,7;12.23,A,4;12.23,A,5;12.23,A,6;12.23,A,7;12.24,A,4;12.24,A,5;12.24,A,6;12.24,A,7;12.25,A,4;12.25,A,5;12.25,A,6;12.25,A,7;12.26,A,4;12.26,A,5;12.26,A,6;12.26,A,7;12.27,A,4;12.27,A,5;12.27,A,6;12.27,A,7;12.28,A,4;12.28,A,5;12.28,A,6;12.28,A,7;12.29,A,4;12.29,A,5;12.29,A,6;12.29,A,7;12.30,A,4;12.30,A,5;12.30,A,6;12.30,A,7;12.31,A,4;12.31,A,5;12.31,A,6;12.31,A,7";
+const YEAR = 2026;
+
+const SCHEDULE = RAW.split(";").map(s => {
+  const [d, t, i] = s.split(",");
+  const title = TITLES[+i];
+  const m = title.match(/^\[(.+?)\]\s*\[(.+?)\]/);
+  return {
+    date: YEAR + "-" + d.replace(".", "-"),
+    time: t === "A" ? "종일" : t.slice(0,2)+":"+t.slice(2,4)+"-"+t.slice(5,7)+":"+t.slice(7),
+    owner: m ? m[1] : "",
+    type: m ? m[2] : "기타",
+    title
+  };
+});
+
+const COLORS = {"상주":"#cfe3ff","직출":"#d6f5d6","국내출장":"#ffe2c2","연차":"#ffd1dc","기타":"#e5e7eb"};
+const color = t => COLORS[t] || COLORS["기타"];
+const DOW = ["일","월","화","수","목","금","토"];
+let mode = "month";
+let cur = new Date(2026, 11, 1);
+
+const owners = [...new Set(SCHEDULE.map(e => e.owner))].sort();
+const types = [...new Set(SCHEDULE.map(e => e.type))];
+owners.forEach(o => fOwner.add(new Option(o, o)));
+types.forEach(t => fType.add(new Option(t, t)));
+legend.innerHTML = types.map(t => `<span><i style="background:${color(t)}"></i>${t}</span>`).join("");
+
+const pad = n => String(n).padStart(2, "0");
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function filtered() {
+  const o = fOwner.value, t = fType.value, q = fText.value.trim().toLowerCase();
+  return SCHEDULE.filter(e => (!o || e.owner === o) && (!t || e.type === t) && (!q || e.title.toLowerCase().includes(q)));
+}
+function byDate(list) {
+  const m = {};
+  list.forEach(e => (m[e.date] = m[e.date] || []).push(e));
+  return m;
+}
+function evHtml(e) {
+  return `<div class="ev" style="background:${color(e.type)}" title="${esc(e.time+' '+e.title)}">${e.time==="종일"?"":esc(e.time.slice(0,5))+" "}${esc(e.title)}</div>`;
+}
+
+function renderMonth() {
+  const map = byDate(filtered());
+  const y = cur.getFullYear(), mo = cur.getMonth();
+  const start = new Date(y, mo, 1 - new Date(y, mo, 1).getDay());
+  const todayStr = ymd(new Date());
+  let h = '<div class="cal">' + DOW.map((d,i) => `<div class="dow ${i==0?'sun':i==6?'sat':''}">${d}</div>`).join("");
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(start); d.setDate(start.getDate() + i);
+    if (i >= 35 && d.getMonth() !== mo) break;
+    const key = ymd(d), evs = map[key] || [];
+    const cls = ["cell", d.getMonth()!==mo?"other":"", key===todayStr?"today":"", d.getDay()==0?"sun":d.getDay()==6?"sat":""].join(" ");
+    const shown = evs.slice(0, 5).map(evHtml).join("");
+    const more = evs.length > 5 ? `<div class="more" onclick="openDay('${key}')">+${evs.length-5}건 더보기</div>` : "";
+    h += `<div class="${cls}" ondblclick="openDay('${key}')"><div class="num" onclick="openDay('${key}')" style="cursor:pointer">${d.getDate()}</div>${shown}${more}</div>`;
+  }
+  view.innerHTML = h + "</div>";
+  view.querySelectorAll(".cell").forEach(c => c.querySelectorAll(".ev").forEach(ev => ev.onclick = () => openDay(c.querySelector(".num").getAttribute("onclick").match(/'(.+)'/)[1])));
+}
+
+function renderList() {
+  const y = cur.getFullYear(), mo = cur.getMonth();
+  const list = filtered().filter(e => { const d = new Date(e.date); return d.getFullYear()===y && d.getMonth()===mo; });
+  if (!list.length) { view.innerHTML = '<div class="empty">해당 기간에 일정이 없습니다.</div>'; return; }
+  const map = byDate(list);
+  let h = "<table><tr><th style='width:110px'>일시</th><th style='width:110px'>시간</th><th>일정명</th><th style='width:80px'>구분</th><th style='width:80px'>등록자</th></tr>";
+  Object.keys(map).sort().forEach(k => {
+    const d = new Date(k);
+    map[k].forEach((e, i) => {
+      h += "<tr>" + (i===0 ? `<td class="date" rowspan="${map[k].length}">${pad(d.getMonth()+1)}.${pad(d.getDate())}(${DOW[d.getDay()]})</td>` : "") +
+        `<td class="tm">${e.time}</td><td>${esc(e.title)}</td><td><span class="badge" style="background:${color(e.type)}">${e.type}</span></td><td>${esc(e.owner)}</td></tr>`;
+    });
+  });
+  view.innerHTML = h + "</table>";
+}
+
+function render() {
+  title.textContent = `${cur.getFullYear()}년 ${cur.getMonth()+1}월`;
+  mode === "month" ? renderMonth() : renderList();
+}
+function openDay(key) {
+  const evs = filtered().filter(e => e.date === key);
+  const d = new Date(key);
+  mTitle.textContent = `${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]}) · ${evs.length}건`;
+  mBody.innerHTML = evs.map(e => `<div class="row"><span class="badge" style="background:${color(e.type)}">${e.type}</span> <b>${esc(e.owner)}</b> <span class="tm">${e.time}</span><br>${esc(e.title)}</div>`).join("") || "일정 없음";
+  modal.classList.add("show");
+}
+function closeModal() { modal.classList.remove("show"); }
+modal.onclick = e => { if (e.target === modal) closeModal(); };
+
+prev.onclick = () => { cur.setMonth(cur.getMonth()-1); render(); };
+next.onclick = () => { cur.setMonth(cur.getMonth()+1); render(); };
+today.onclick = () => { const t = new Date(); cur = new Date(t.getFullYear(), t.getMonth(), 1); render(); };
+[fOwner, fType].forEach(el => el.onchange = render);
+fText.oninput = render;
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.remove("on"));
+  b.classList.add("on"); mode = b.dataset.view; render();
+});
+render();
+</script>
+</body>
+</html>
