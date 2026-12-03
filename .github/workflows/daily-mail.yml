@@ -2,8 +2,8 @@ name: SOL 팀 일정 메일
 
 on:
   schedule:
-    # 한국시간 월~금 07:40 (UTC 일~목 22:40). GitHub 사정으로 수 분~수십 분 늦을 수 있음
-    - cron: '40 22 * * 0-4'
+    # 한국시간 매일 07:40 (UTC 22:40). 메일은 평일만, 일정표는 매일 갱신. GitHub 사정으로 수 분~수십 분 늦을 수 있음
+    - cron: '40 22 * * *'
   workflow_dispatch:
     inputs:
       force:
@@ -11,9 +11,12 @@ on:
         type: boolean
         default: true
       dry_run:
-        description: '메일은 보내지 않고 미리보기만 만들기'
+        description: '메일은 보내지 않고 미리보기만 만들기 (일정표는 갱신)'
         type: boolean
         default: false
+
+permissions:
+  contents: write
 
 jobs:
   send:
@@ -39,6 +42,13 @@ jobs:
           FORCE_SEND: ${{ inputs.force }}
           DRY_RUN: ${{ inputs.dry_run }}
         run: python scripts/daily_mail.py
+
+      - name: 일정표 데이터 커밋
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data.json
+          git diff --cached --quiet || (git commit -m "일정표 데이터 갱신 $(TZ=Asia/Seoul date +'%Y-%m-%d %H:%M')" && git push)
 
       - name: 화면 캡처/미리보기 업로드
         if: always()
