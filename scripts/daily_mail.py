@@ -171,7 +171,7 @@ def fetch_events(page, start_day, end_day):
 def send_mail(page, context, subject, body_html):
     page.goto(f"{BASE}/gw/userMain.do", wait_until="domcontentloaded")
     page.wait_for_load_state("networkidle")
-    page.get_by_role("link", name="메일", exact=True).first.click()
+    page.locator("#topMenu200000000").click()  # 상단 메일 메뉴
     page.wait_for_function("() => [...document.querySelectorAll('iframe')].some(f => (f.src||'').includes('/mail2/'))", timeout=30000)
     frame = None
     for _ in range(30):
