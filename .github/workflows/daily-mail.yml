@@ -4,6 +4,8 @@ on:
   schedule:
     # 한국시간 매일 07:40 (UTC 22:40). 메일은 평일만, 일정표는 매일 갱신. GitHub 사정으로 수 분~수십 분 늦을 수 있음
     - cron: '40 22 * * *'
+    # 예비 실행: 한국시간 08:10 (UTC 23:10). 07:40 실행이 빠졌을 때만 메일 발송 (이미 보냈으면 메일 생략)
+    - cron: '10 23 * * *'
   workflow_dispatch:
     inputs:
       force:
@@ -17,6 +19,10 @@ on:
 
 permissions:
   contents: write
+
+concurrency:
+  group: daily-mail
+  cancel-in-progress: false
 
 jobs:
   send:
@@ -34,21 +40,33 @@ jobs:
           pip install playwright holidays
           python -m playwright install --with-deps chromium
 
+      - name: 오늘 이미 보냈는지 확인
+        id: check
+        run: |
+          TODAY=$(TZ=Asia/Seoul date +%F)
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$(cat last_sent.txt 2>/dev/null)" = "$TODAY" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "오늘($TODAY) 이미 메일을 보냄 → 이번 실행은 메일 생략, 일정표만 갱신"
+          fi
+
       - name: 일정 조회 및 메일 발송
         env:
           GW_ID: ${{ secrets.GW_ID }}
           GW_PW: ${{ secrets.GW_PW }}
           MAIL_TO: pshiphop@etechsystem.co.kr
           FORCE_SEND: ${{ inputs.force }}
-          DRY_RUN: ${{ inputs.dry_run }}
-        run: python scripts/daily_mail.py
+          DRY_RUN: ${{ inputs.dry_run || steps.check.outputs.skip == 'true' }}
+        run: |
+          python -u scripts/daily_mail.py | tee run.log
+          if grep -q "메일 발송 완료" run.log; then TZ=Asia/Seoul date +%F > last_sent.txt; fi
 
       - name: 일정표 데이터 커밋
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data.json
-          git diff --cached --quiet || (git commit -m "일정표 데이터 갱신 $(TZ=Asia/Seoul date +'%Y-%m-%d %H:%M')" && git push)
+          if [ -f last_sent.txt ]; then git add last_sent.txt; fi
+          git diff --cached --quiet || (git commit -m "일정표 데이터 갱신 $(TZ=Asia/Seoul date +'%Y-%m-%d %H:%M')" && git pull --rebase && git push)
 
       - name: 화면 캡처/미리보기 업로드
         if: always()
