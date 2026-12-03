@@ -195,7 +195,25 @@ def send_mail(page, context, subject, body_html):
     w.keyboard.type(MAIL_TO)
     w.keyboard.press("Enter")
     w.fill("#mail_subject", subject)
-    w.evaluate("(h) => setContentsHtml(h + (getContentsHtml() || ''))", body_html)
+    # 편집기(서명)가 다 뜬 뒤 본문을 넣고, 실제로 들어갔는지 확인 (서명이 늦게 덮어쓰는 경우 대비)
+    try:
+        w.wait_for_function("(getContentsHtml() || '').length > 100", timeout=20000)
+    except Exception:
+        pass
+    w.wait_for_timeout(3000)
+    has_body = "() => (getContentsHtml() || '').includes('오늘 일정')"
+    for _ in range(3):
+        for _ in range(10):
+            if w.evaluate(has_body):
+                break
+            w.evaluate("(h) => setContentsHtml(h + (getContentsHtml() || ''))", body_html)
+            w.wait_for_timeout(1500)
+        w.wait_for_timeout(2000)
+        if w.evaluate(has_body):
+            break
+    else:
+        shot(w, "body_failed")
+        sys.exit("메일 본문 입력을 확인하지 못했습니다.")
     w.wait_for_timeout(1000)
     shot(w, "compose")
     w.click("#btn_send")
