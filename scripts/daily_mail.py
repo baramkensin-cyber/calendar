@@ -3,12 +3,14 @@
 SOL기술사업부 엔지니어 일정 → 우리 팀원 일정만 골라 매일 아침 메일 발송
 - 그룹웨어(gwa.youngwoo.co.kr)에 로그인해 공유일정 API에서 일정을 가져옴
 - 팀원만 필터 → 그룹웨어 웹메일로 발송
-- 주말/한국 공휴일은 건너뜀 (수동 실행 시 FORCE_SEND=true 로 강제 발송 가능)
+- 일정표 페이지용 data.json 을 매일 갱신 (index.html 이 읽음)
+- 주말/한국 공휴일은 메일만 건너뜀 (수동 실행 시 FORCE_SEND=true 로 강제 발송 가능)
 
 필요한 GitHub Secrets: GW_ID(그룹웨어 아이디), GW_PW(그룹웨어 비밀번호)
 """
 import datetime as dt
 import html
+import json
 import os
 import sys
 from zoneinfo import ZoneInfo
@@ -58,8 +60,23 @@ def split_title(title):
     return kind, (rest or t)
 
 
+def day_times(ev, start_day, end_day):
+    """일정을 날짜별로 펼쳐 (날짜, 시간표시) 를 돌려줌 (그룹웨어 일정목록 화면과 같은 방식)"""
+    s, e = parse_dt(ev["startDate"]), parse_dt(ev["endDate"])
+    d = max(s.date(), start_day)
+    while d <= min(e.date(), end_day):
+        if ev.get("alldayYn") == "Y":
+            tm = "종일"
+        else:
+            st = s.time() if d == s.date() else dt.time(0, 0)
+            et = e.time() if d == e.date() else dt.time(23, 59)
+            tm = "종일" if (st == dt.time(0, 0) and et >= dt.time(23, 59)) else f"{st:%H:%M}-{et:%H:%M}"
+        yield d, tm
+        d += dt.timedelta(days=1)
+
+
 def expand(events, start_day, end_day):
-    """일정을 날짜별로 펼침 (일정목록 화면과 같은 방식)"""
+    """팀원 일정만 날짜별로 펼침"""
     rows = []
     for ev in events:
         if ev.get("delYn") == "Y":
@@ -69,19 +86,10 @@ def expand(events, start_day, end_day):
         members = [m for m in TEAM if m in names or f"[{m}]" in title]
         if not members:
             continue
-        s, e = parse_dt(ev["startDate"]), parse_dt(ev["endDate"])
         kind, name = split_title(title)
-        d = max(s.date(), start_day)
-        while d <= min(e.date(), end_day):
-            if ev.get("alldayYn") == "Y":
-                tm = "종일"
-            else:
-                st = s.time() if d == s.date() else dt.time(0, 0)
-                et = e.time() if d == e.date() else dt.time(23, 59)
-                tm = "종일" if (st == dt.time(0, 0) and et >= dt.time(23, 59)) else f"{st:%H:%M}-{et:%H:%M}"
+        for d, tm in day_times(ev, start_day, end_day):
             for m in members:
                 rows.append({"date": d, "who": m, "time": tm, "kind": kind, "title": name})
-            d += dt.timedelta(days=1)
     rows.sort(key=lambda r: (r["date"], TEAM.index(r["who"]), r["time"] != "종일", r["time"]))
     # 중복 제거
     seen, out = set(), []
@@ -91,6 +99,25 @@ def expand(events, start_day, end_day):
             seen.add(k)
             out.append(r)
     return out
+
+
+def write_page_data(events, start_day, end_day, path="data.json"):
+    """일정표 페이지(index.html)용 전체 일정 데이터 저장"""
+    out = []
+    for ev in events:
+        if ev.get("delYn") == "Y":
+            continue
+        owner = ev.get("createName") or str(ev.get("partName", "")).split(",")[0].strip()
+        title = ev.get("schTitle", "")
+        kind, _ = split_title(title)
+        for d, tm in day_times(ev, start_day, end_day):
+            out.append({"date": f"{d:%Y-%m-%d}", "time": tm, "type": kind, "title": f"[{owner}] {title}", "owner": owner})
+    out.sort(key=lambda r: (r["date"], r["time"] != "종일", r["time"], r["owner"]))
+    data = {"updated": dt.datetime.now(KST).strftime("%Y-%m-%d %H:%M"),
+            "range": [f"{start_day:%Y-%m-%d}", f"{end_day:%Y-%m-%d}"], "events": out}
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=0)
+    log(f"일정표 데이터 {len(out)}건 저장 ({start_day} ~ {end_day})")
 
 
 def dlabel(d):
@@ -127,7 +154,7 @@ def build_mail(today, rows):
         h += f"<p>일정 없음(사무실): {', '.join(free)}</p>"
     h += f"<h3 style=\"margin:14px 0 6px\">■ 앞으로 {DAYS_AHEAD}일 · {dlabel(today + dt.timedelta(days=1))} ~ {dlabel(end)}</h3>"
     h += table(later_rows, True) if later_rows else "<p>팀원 등록 일정이 없습니다.</p>"
-    h += f"<p style=\"color:#888;font-size:12px\">팀원: {', '.join(TEAM)}<br>출처: 그룹웨어 공유일정 › SOL기술사업부 엔지니어 일정 (GitHub Actions 자동 발송)</p></div><br>"
+    h += f"<p style=\"color:#888;font-size:12px\">팀원: {', '.join(TEAM)}<br>출처: 그룹웨어 공유일정 › SOL기술사업부 엔지니어 일정 (GitHub Actions 자동 발송)<br>전체 일정표: <a href=\"https://baramkensin-cyber.github.io/calendar/\">https://baramkensin-cyber.github.io/calendar/</a></p></div><br>"
     return subject, h
 
 
@@ -228,14 +255,20 @@ def send_mail(page, context, subject, body_html):
 def main():
     today = dt.datetime.now(KST).date()
     kr = holidays.KR(years=[today.year, today.year + 1])
+    send = True
     if not FORCE:
         if today.weekday() >= 5:
-            log(f"{today} 주말 → 발송 안 함")
-            return
-        if today in kr:
-            log(f"{today} 공휴일({kr.get(today)}) → 발송 안 함")
-            return
+            log(f"{today} 주말 → 메일은 보내지 않고 일정표만 갱신")
+            send = False
+        elif today in kr:
+            log(f"{today} 공휴일({kr.get(today)}) → 메일은 보내지 않고 일정표만 갱신")
+            send = False
     end = today + dt.timedelta(days=DAYS_AHEAD)
+    # 일정표 페이지 범위: 지난달 1일 ~ 2달 뒤 말일
+    first = today.replace(day=1)
+    p_start = (first - dt.timedelta(days=1)).replace(day=1)
+    y, m = (first.year + (first.month + 2) // 12, (first.month + 2) % 12 + 1)
+    p_end = dt.date(y, m, 1) - dt.timedelta(days=1)
 
     with sync_playwright() as p:
         browser = p.chromium.launch()
@@ -244,9 +277,12 @@ def main():
         page.on("dialog", lambda d: d.accept())
         try:
             login(page)
-            events = fetch_events(page, today, end)
+            events = fetch_events(page, min(p_start, today), max(p_end, end))
+            write_page_data(events, p_start, p_end)
             rows = expand(events, today, end)
             log(f"팀원 일정 {len(rows)}건 (오늘 {sum(r['date'] == today for r in rows)}건)")
+            if not send:
+                return
             subject, body = build_mail(today, rows)
             if DRY:
                 os.makedirs(SHOTS, exist_ok=True)
@@ -256,7 +292,7 @@ def main():
                 send_mail(page, context, subject, body)
         except SystemExit:
             raise
-        except Exception as e:
+        except Exception:
             shot(page, "error")
             raise
         finally:
