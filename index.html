@@ -50,7 +50,7 @@ td.date{white-space:nowrap;font-weight:600;background:#fafbfc}
 <body>
 <header>
   <h1>SOL기술사업부 엔지니어 일정표</h1>
-  <span class="src">출처: 그룹웨어 일정관리 › 공유일정 › SOL기술사업부 엔지니어 일정 (일정목록) · 업데이트 2026-12-03</span>
+  <span class="src">출처: 그룹웨어 일정관리 › 공유일정 › SOL기술사업부 엔지니어 일정 (일정목록) · 업데이트 <span id="updated"></span> (매일 아침 자동 갱신)</span>
 </header>
 <div class="wrap">
   <div class="toolbar">
@@ -70,35 +70,24 @@ td.date{white-space:nowrap;font-weight:600;background:#fafbfc}
 </div>
 <div class="modal" id="modal"><div class="box"><h3 id="mTitle"></h3><div id="mBody"></div><div style="text-align:right;margin-top:12px"><button onclick="closeModal()">닫기</button></div></div></div>
 <script>
-// 원본 데이터: 그룹웨어 일정목록 복사본 (날짜, 시간[A=종일], 일정명 번호)
-const TITLES = ["[이호진] [직출]한진 SASE 구축", "[박정민] [직출][직출] 한진 그룹 프로젝트", "[이학주] [연차]개인연차휴가", "[황현석] [직출][삼성SDS] SMG 구성 이슈 확인", "[우주혁] [상주][상주신청서] CJ그룹 정보보안 환경 개선(SASE) 프로젝트 수행", "[김준기] [상주][상주] CJ ONS 구축 프로젝트 지원을 위한 상주 신청의 건", "[김현경] [상주][상주신청서] CJ그룹 정보보안 환경 개선(SASE) 프로젝트 수행", "[강성준] [상주][상주신청서] CJ그룹 정보보안 환경 개선(SASE) 프로젝트 수행", "[곽진수] [국내출장][삼성전자정보전략] 관문IDS OS 및 Snort 3 업그레이드 작업 건", "[김준엽] [국내출장][삼성전자정보전략] 관문IDS OS 및 Snort 3 업그레이드 작업 건", "[양수진] [직출][직출]한진그룹", "[박정민] [국내출장][출장] 한진 그룹", "[김현경] [연차][연차] 개인사유로 인한 연차 신청의 건", "[홍진영] [연차]개인사정으로 인한 연차신청", "[박상준] [연차][연차] 개인사정으로 인한 연차 신청의 건", "[곽진수] [연차][연차] 개인사정으로 인한 연차 상신의 건", "[박동석] [직출][안다르]PoC 관련 미팅", "[김상문] [국내출장]삼성전자 구미 Proxy 업그레이드 작업", "[박정민] [연차][연차] 개인 사유로 인한 연차 신청의 건"];
-const RAW = "12.01,0900-2359,0;12.01,0900-2359,1;12.01,A,2;12.01,A,3;12.01,A,4;12.01,A,5;12.01,A,6;12.01,A,7;12.02,0900-2359,8;12.02,0900-2359,9;12.02,0900-1800,10;12.02,0900-2359,11;12.02,0900-1800,12;12.02,A,0;12.02,A,1;12.02,0000-1800,2;12.02,A,3;12.02,A,4;12.02,A,5;12.02,A,6;12.02,A,7;12.03,0900-1800,13;12.03,0900-2359,10;12.03,0000-1800,8;12.03,0000-1800,9;12.03,A,11;12.03,A,0;12.03,A,1;12.03,A,3;12.03,A,4;12.03,A,5;12.03,A,6;12.03,A,7;12.04,0900-1800,14;12.04,0900-1800,15;12.04,0900-1800,16;12.04,0000-1800,10;12.04,A,11;12.04,0000-1800,0;12.04,0000-1800,1;12.04,0000-1800,3;12.04,A,4;12.04,A,5;12.04,A,6;12.04,A,7;12.05,0000-1800,11;12.05,A,4;12.05,A,5;12.05,A,6;12.05,A,7;12.06,A,4;12.06,A,5;12.06,A,6;12.06,A,7;12.07,A,4;12.07,A,5;12.07,A,6;12.07,A,7;12.08,A,4;12.08,A,5;12.08,A,6;12.08,A,7;12.09,A,4;12.09,A,5;12.09,A,6;12.09,A,7;12.10,A,4;12.10,A,5;12.10,A,6;12.10,A,7;12.11,A,4;12.11,A,5;12.11,A,6;12.11,A,7;12.12,A,4;12.12,A,5;12.12,A,6;12.12,A,7;12.13,0900-2359,17;12.13,A,4;12.13,A,5;12.13,A,6;12.13,A,7;12.14,0000-1800,17;12.14,A,4;12.14,A,5;12.14,A,6;12.14,A,7;12.15,A,4;12.15,A,5;12.15,A,6;12.15,A,7;12.16,A,4;12.16,A,5;12.16,A,6;12.16,A,7;12.17,A,4;12.17,A,5;12.17,A,6;12.17,A,7;12.18,A,4;12.18,A,5;12.18,A,6;12.18,A,7;12.19,A,4;12.19,A,5;12.19,A,6;12.19,A,7;12.20,A,4;12.20,A,5;12.20,A,6;12.20,A,7;12.21,0900-1800,18;12.21,A,4;12.21,A,5;12.21,A,6;12.21,A,7;12.22,A,4;12.22,A,5;12.22,A,6;12.22,A,7;12.23,A,4;12.23,A,5;12.23,A,6;12.23,A,7;12.24,A,4;12.24,A,5;12.24,A,6;12.24,A,7;12.25,A,4;12.25,A,5;12.25,A,6;12.25,A,7;12.26,A,4;12.26,A,5;12.26,A,6;12.26,A,7;12.27,A,4;12.27,A,5;12.27,A,6;12.27,A,7;12.28,A,4;12.28,A,5;12.28,A,6;12.28,A,7;12.29,A,4;12.29,A,5;12.29,A,6;12.29,A,7;12.30,A,4;12.30,A,5;12.30,A,6;12.30,A,7;12.31,A,4;12.31,A,5;12.31,A,6;12.31,A,7";
-const YEAR = 2026;
-
-const SCHEDULE = RAW.split(";").map(s => {
-  const [d, t, i] = s.split(",");
-  const title = TITLES[+i];
-  const m = title.match(/^\[(.+?)\]\s*\[(.+?)\]/);
-  return {
-    date: YEAR + "-" + d.replace(".", "-"),
-    time: t === "A" ? "종일" : t.slice(0,2)+":"+t.slice(2,4)+"-"+t.slice(5,7)+":"+t.slice(7),
-    owner: m ? m[1] : "",
-    type: m ? m[2] : "기타",
-    title
-  };
-});
+// 일정 데이터: GitHub Actions가 매일 아침 그룹웨어 공유일정에서 가져와 data.json으로 갱신
+const DATA_URLS = ["https://raw.githubusercontent.com/baramkensin-cyber/calendar/main/data.json", "data.json"];
+let SCHEDULE = [];
 
 const COLORS = {"상주":"#cfe3ff","직출":"#d6f5d6","국내출장":"#ffe2c2","연차":"#ffd1dc","기타":"#e5e7eb"};
 const color = t => COLORS[t] || COLORS["기타"];
 const DOW = ["일","월","화","수","목","금","토"];
 let mode = "month";
-let cur = new Date(2026, 11, 1);
+const now0 = new Date();
+let cur = new Date(now0.getFullYear(), now0.getMonth(), 1);
 
-const owners = [...new Set(SCHEDULE.map(e => e.owner))].sort();
-const types = [...new Set(SCHEDULE.map(e => e.type))];
-owners.forEach(o => fOwner.add(new Option(o, o)));
-types.forEach(t => fType.add(new Option(t, t)));
-legend.innerHTML = types.map(t => `<span><i style="background:${color(t)}"></i>${t}</span>`).join("");
+function initFilters() {
+  const owners = [...new Set(SCHEDULE.map(e => e.owner))].sort();
+  const types = [...new Set(SCHEDULE.map(e => e.type))];
+  owners.forEach(o => fOwner.add(new Option(o, o)));
+  types.forEach(t => fType.add(new Option(t, t)));
+  legend.innerHTML = types.map(t => `<span><i style="background:${color(t)}"></i>${t}</span>`).join("");
+}
 
 const pad = n => String(n).padStart(2, "0");
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -175,7 +164,23 @@ document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
   document.querySelectorAll(".tab").forEach(x => x.classList.remove("on"));
   b.classList.add("on"); mode = b.dataset.view; render();
 });
-render();
+async function load() {
+  view.innerHTML = '<div class="empty">일정을 불러오는 중…</div>';
+  for (const u of DATA_URLS) {
+    try {
+      const r = await fetch(u + "?t=" + Date.now(), {cache: "no-store"});
+      if (!r.ok) continue;
+      const d = await r.json();
+      SCHEDULE = d.events || [];
+      updated.textContent = d.updated || "";
+      initFilters();
+      render();
+      return;
+    } catch (e) {}
+  }
+  view.innerHTML = '<div class="empty">일정 데이터를 불러오지 못했습니다.</div>';
+}
+load();
 </script>
 </body>
 </html>
