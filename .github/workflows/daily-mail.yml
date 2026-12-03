@@ -1,0 +1,50 @@
+name: SOL 팀 일정 메일
+
+on:
+  schedule:
+    # 한국시간 월~금 07:40 (UTC 일~목 22:40). GitHub 사정으로 수 분~수십 분 늦을 수 있음
+    - cron: '40 22 * * 0-4'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: '주말/공휴일이어도 발송'
+        type: boolean
+        default: true
+      dry_run:
+        description: '메일은 보내지 않고 미리보기만 만들기'
+        type: boolean
+        default: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 패키지 설치
+        run: |
+          pip install playwright holidays
+          python -m playwright install --with-deps chromium
+
+      - name: 일정 조회 및 메일 발송
+        env:
+          GW_ID: ${{ secrets.GW_ID }}
+          GW_PW: ${{ secrets.GW_PW }}
+          MAIL_TO: pshiphop@etechsystem.co.kr
+          FORCE_SEND: ${{ inputs.force }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: python scripts/daily_mail.py
+
+      - name: 화면 캡처/미리보기 업로드
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shots
+          path: shots/
+          if-no-files-found: ignore
+          retention-days: 7
