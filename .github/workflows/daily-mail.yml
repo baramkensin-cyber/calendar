@@ -53,7 +53,8 @@ jobs:
         env:
           GW_ID: ${{ secrets.GW_ID }}
           GW_PW: ${{ secrets.GW_PW }}
-          MAIL_TO: pshiphop@etechsystem.co.kr
+          # 받는 사람(To) — 여러 명은 쉼표로 구분
+          MAIL_TO: pshiphop@etechsystem.co.kr, crbaek@etechsystem.co.kr, sujackman@etechsystem.co.kr, yjlee0526@etechsystem.co.kr, hclee@etechsystem.co.kr, hshwang@etechsystem.co.kr
           FORCE_SEND: ${{ inputs.force }}
           DRY_RUN: ${{ inputs.dry_run || steps.check.outputs.skip == 'true' }}
         run: |
