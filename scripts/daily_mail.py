@@ -223,9 +223,21 @@ def send_mail(page, context, subject, body_html):
     # 받는 사람 여러 명: 주소를 하나씩 입력하고 Enter
     w.click("#pudd_mail_to .selectField")
     for addr in MAIL_TO_LIST:
-        w.keyboard.type(addr)
-        w.keyboard.press("Enter")
-        w.wait_for_timeout(500)
+        # 자동완성이 뜨기 전에 Enter를 누르면 주소가 빠지므로 충분히 기다리고, 들어갔는지 확인
+        for _ in range(3):
+            w.keyboard.type(addr, delay=30)
+            w.wait_for_timeout(1500)
+            w.keyboard.press("Enter")
+            w.wait_for_timeout(1000)
+            chips = w.evaluate("() => [...document.querySelectorAll('#pudd_mail_to .addresObjViewText')].map(e => e.textContent)")
+            if any(addr.lower() in c.lower() for c in chips):
+                break
+            w.evaluate("() => { const i = [...document.querySelectorAll('#pudd_mail_to input.editInput')].pop(); if (i) { i.value = ''; i.focus(); } }")
+        else:
+            log(f"⚠ 받는 사람 추가 실패: {addr}")
+    chips = w.evaluate("() => [...document.querySelectorAll('#pudd_mail_to .addresObjViewText')].map(e => e.textContent)")
+    ok = [a for a in MAIL_TO_LIST if any(a.lower() in c.lower() for c in chips)]
+    log(f"받는 사람 입력 확인 {len(ok)}/{len(MAIL_TO_LIST)}명")
     w.fill("#mail_subject", subject)
     # 편집기(서명)가 다 뜬 뒤 본문을 넣고, 실제로 들어갔는지 확인 (서명이 늦게 덮어쓰는 경우 대비)
     try:
