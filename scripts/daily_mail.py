@@ -23,6 +23,8 @@ BASE = "http://gwa.youngwoo.co.kr"
 MCAL_SEQ = "647"  # SOL기술사업부 엔지니어 일정
 TEAM = ["권민주", "이희찬", "백창렬", "이수재", "이윤재", "황현석"]
 MAIL_TO = os.environ.get("MAIL_TO", "pshiphop@etechsystem.co.kr")
+# 여러 명은 쉼표(,)로 구분
+MAIL_TO_LIST = [a.strip() for a in MAIL_TO.replace(";", ",").split(",") if a.strip()]
 DAYS_AHEAD = 7
 DOW = "월화수목금토일"
 
@@ -218,9 +220,12 @@ def send_mail(page, context, subject, body_html):
     w.wait_for_function("typeof setContentsHtml === 'function' && typeof getContentsHtml === 'function'", timeout=30000)
     w.wait_for_timeout(2000)
 
+    # 받는 사람 여러 명: 주소를 하나씩 입력하고 Enter
     w.click("#pudd_mail_to .selectField")
-    w.keyboard.type(MAIL_TO)
-    w.keyboard.press("Enter")
+    for addr in MAIL_TO_LIST:
+        w.keyboard.type(addr)
+        w.keyboard.press("Enter")
+        w.wait_for_timeout(500)
     w.fill("#mail_subject", subject)
     # 편집기(서명)가 다 뜬 뒤 본문을 넣고, 실제로 들어갔는지 확인 (서명이 늦게 덮어쓰는 경우 대비)
     try:
@@ -249,7 +254,7 @@ def send_mail(page, context, subject, body_html):
     except Exception:
         shot(w, "send_failed")
         sys.exit("메일 발송 완료 화면을 확인하지 못했습니다.")
-    log(f"메일 발송 완료 → {MAIL_TO} / {subject}")
+    log(f"메일 발송 완료 → {', '.join(MAIL_TO_LIST)} ({len(MAIL_TO_LIST)}명) / {subject}")
 
 
 def main():
