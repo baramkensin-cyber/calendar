@@ -16,6 +16,10 @@ on:
         description: '메일은 보내지 않고 미리보기만 만들기 (일정표는 갱신)'
         type: boolean
         default: false
+      mail_to:
+        description: '받는 사람만 바꿔서 보내기 (비우면 팀 전체, 예: pshiphop@etechsystem.co.kr)'
+        type: string
+        default: ''
 
 permissions:
   contents: write
@@ -54,7 +58,7 @@ jobs:
           GW_ID: ${{ secrets.GW_ID }}
           GW_PW: ${{ secrets.GW_PW }}
           # 받는 사람(To) — 여러 명은 쉼표로 구분
-          MAIL_TO: pshiphop@etechsystem.co.kr, crbaek@etechsystem.co.kr, sujackman@etechsystem.co.kr, yjlee0526@etechsystem.co.kr, hclee@etechsystem.co.kr, hshwang@etechsystem.co.kr
+          MAIL_TO: ${{ inputs.mail_to || 'pshiphop@etechsystem.co.kr, crbaek@etechsystem.co.kr, sujackman@etechsystem.co.kr, yjlee0526@etechsystem.co.kr, hclee@etechsystem.co.kr, hshwang@etechsystem.co.kr' }}
           FORCE_SEND: ${{ inputs.force }}
           DRY_RUN: ${{ inputs.dry_run || steps.check.outputs.skip == 'true' }}
         run: |
