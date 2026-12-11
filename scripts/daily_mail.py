@@ -81,8 +81,6 @@ def expand(events, start_day, end_day):
     """팀원 일정만 날짜별로 펼침"""
     rows = []
     for ev in events:
-        if ev.get("delYn") == "Y":
-            continue
         names = {ev.get("createName", ""), *[n.strip() for n in str(ev.get("partName", "")).split(",")]}
         title = ev.get("schTitle", "")
         members = [m for m in TEAM if m in names or f"[{m}]" in title]
@@ -107,8 +105,6 @@ def write_page_data(events, start_day, end_day, path="data.json"):
     """일정표 페이지(index.html)용 전체 일정 데이터 저장"""
     out = []
     for ev in events:
-        if ev.get("delYn") == "Y":
-            continue
         owner = ev.get("createName") or str(ev.get("partName", "")).split(",")[0].strip()
         title = ev.get("schTitle", "")
         kind, _ = split_title(title)
