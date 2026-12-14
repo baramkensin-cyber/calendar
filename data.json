@@ -1,5 +1,5 @@
 {
-"updated": "2026-12-14 09:05",
+"updated": "2026-12-15 08:47",
 "range": [
 "2026-11-01",
 "2027-02-28"
@@ -2738,6 +2738,13 @@
 {
 "date": "2026-12-14",
 "time": "09:00-18:00",
+"type": "직출",
+"title": "[곽진수] [직출][삼성전자정보전략] Cisco IDS 정기점검",
+"owner": "곽진수"
+},
+{
+"date": "2026-12-14",
+"time": "09:00-18:00",
 "type": "연차",
 "title": "[권민주] [연차][연차] 개인사정으로 인한 연차 사용",
 "owner": "권민주"
@@ -2816,14 +2823,49 @@
 "date": "2026-12-15",
 "time": "09:00-18:00",
 "type": "직출",
+"title": "[권민주] [직출][삼성벤처투자] DLP 정기 점검",
+"owner": "권민주"
+},
+{
+"date": "2026-12-15",
+"time": "09:00-18:00",
+"type": "직출",
 "title": "[김상문] [직출][벤처투자]프록시 점검",
 "owner": "김상문"
+},
+{
+"date": "2026-12-15",
+"time": "09:00-23:59",
+"type": "직출",
+"title": "[강성준] [직출][직출] FY27 NGTS Enablement Hands-on Training for Korea Partners 일",
+"owner": "강성준"
+},
+{
+"date": "2026-12-15",
+"time": "09:00-23:59",
+"type": "직출",
+"title": "[김현경] [직출][교육] NGTS Enablement Hands-on Training",
+"owner": "김현경"
+},
+{
+"date": "2026-12-15",
+"time": "09:00-23:59",
+"type": "직출",
+"title": "[우주혁] [직출][교육] NGTS Enablement Hands-on Training",
+"owner": "우주혁"
 },
 {
 "date": "2026-12-16",
 "time": "종일",
 "type": "상주",
 "title": "[강성준] [상주][상주신청서] CJ그룹 정보보안 환경 개선(SASE) 프로젝트 수행",
+"owner": "강성준"
+},
+{
+"date": "2026-12-16",
+"time": "종일",
+"type": "직출",
+"title": "[강성준] [직출][직출] FY27 NGTS Enablement Hands-on Training for Korea Partners 일",
 "owner": "강성준"
 },
 {
@@ -2851,6 +2893,13 @@
 "date": "2026-12-16",
 "time": "종일",
 "type": "직출",
+"title": "[김현경] [직출][교육] NGTS Enablement Hands-on Training",
+"owner": "김현경"
+},
+{
+"date": "2026-12-16",
+"time": "종일",
+"type": "직출",
 "title": "[박정민] [직출][직출] 한진 그룹 프로젝트",
 "owner": "박정민"
 },
@@ -2866,6 +2915,13 @@
 "time": "종일",
 "type": "상주",
 "title": "[우주혁] [상주][상주신청서] CJ그룹 정보보안 환경 개선(SASE) 프로젝트 수행",
+"owner": "우주혁"
+},
+{
+"date": "2026-12-16",
+"time": "종일",
+"type": "직출",
+"title": "[우주혁] [직출][교육] NGTS Enablement Hands-on Training",
 "owner": "우주혁"
 },
 {
@@ -2914,8 +2970,29 @@
 "date": "2026-12-17",
 "time": "00:00-18:00",
 "type": "직출",
+"title": "[강성준] [직출][직출] FY27 NGTS Enablement Hands-on Training for Korea Partners 일",
+"owner": "강성준"
+},
+{
+"date": "2026-12-17",
+"time": "00:00-18:00",
+"type": "직출",
+"title": "[김현경] [직출][교육] NGTS Enablement Hands-on Training",
+"owner": "김현경"
+},
+{
+"date": "2026-12-17",
+"time": "00:00-18:00",
+"type": "직출",
 "title": "[양수진] [직출][직출]한진그룹",
 "owner": "양수진"
+},
+{
+"date": "2026-12-17",
+"time": "00:00-18:00",
+"type": "직출",
+"title": "[우주혁] [직출][교육] NGTS Enablement Hands-on Training",
+"owner": "우주혁"
 },
 {
 "date": "2026-12-18",
